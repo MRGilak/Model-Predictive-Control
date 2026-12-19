@@ -3,17 +3,12 @@ clear; close all; clc;
 
 %% Set parameters
 params = get_base_params();
-Q_values = [1, 10, 'decreasing'];
+Q_values = {ones(params.P, 1), 10 * ones(params.P, 1), linspace(5, 0.01, params.P)'};
 
 %% Simulate
 for i = 1:length(Q_values)
     params = get_base_params();
-    if i < 3
-        params.Q = Q_values(i) * ones(params.P, 1);
-    end
-    if i == 3
-        params.Q = linspace(5, 0.01, params.P);
-    end
+    params.Q = Q_values{i};
 
     % Simulate
     [results_lin{i}, sr_lin] = simulate_linear_system(params);

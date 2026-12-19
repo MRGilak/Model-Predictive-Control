@@ -26,7 +26,6 @@ function plot_comparison_results(results_lin, results_nonlin, params, values, na
     legend(legend_entries, 'Location', 'best');
     grid on;
     xlim([0, params.N * params.Ts]);
-    ylim([-2.1, 0.2]);
 
     subplot(2, 1, 2);
     hold on;
@@ -80,7 +79,6 @@ function plot_comparison_results(results_lin, results_nonlin, params, values, na
     legend(legend_entries, 'Location', 'best');
     grid on;
     xlim([0, params.N * params.Ts]);
-    ylim([-2.1, 0.2]);
 
     subplot(2, 1, 2);
     hold on;

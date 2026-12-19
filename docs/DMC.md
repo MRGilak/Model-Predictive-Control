@@ -7,8 +7,8 @@ A very simple explanation of DMC is included in [this file](DMC.pdf).
 The functions and scripts are as follows:
 - [simulate_linear_system](../utils/dmc/simulate_linear_system.m) and [simulate_nonlinear_system](../utils/dmc/simulate_nonlinear_system.m) simulate the systems by running the whole simulation, calling the MPC controller at each timestep to get the control input, applying the control input to the systems and moving the dynamics forward.
 - The DMC logic is in [this controller class](../+controllers/+dmc/DMCController.m).
-- [update_linear_state](../+systems/+model/+dmc/update_linear_state.m) moves the linear system's dynamics forward one step. You can insert your linear system dynamics here.
-- [update_nonlinear_state](../+systems/+model/+dmc/update_nonlinear_state.m) moves the nonlinear system's dynamics forward one step. You can insert your nonlinear system dynamics here.
+- [update_linear_state](../+systems/+model/+dmc/update_linear_state.m) moves the linear system's dynamics forward one step.
+- [update_nonlinear_state](../+systems/+model/+dmc/update_nonlinear_state.m) moves the nonlinear system's dynamics forward one step. To use your own system, see [make_plant](../+systems/make_plant.m) and [custom_system](../scripts/dmc/custom_system.m).
 
 A considerably smaller step size (compared to control sample time) should be considered when simulating the nonlinear system itself. The `substeps` parameter can be tuned for that (keep it at least at 10 for a realistic simulation).
 - [plot_simulation_results](../utils/dmc/plot_simulation_results.m), [plot_comparison_results](../utils/dmc/plot_comparison_results.m), [plot_comparison_results_for_Q](../utils/dmc/plot_comparison_results_for_Q.m) and [plot_comparison_results_for_alpha](../utils/dmc/plot_comparison_results_for_alpha.m) are used for plotting the results.
@@ -22,7 +22,8 @@ A considerably smaller step size (compared to control sample time) should be con
     - `tf` final simulation time
     - `N` model horizon
     - `u0_nonlinear` the nonlinear system's operating point control input
-    - `u0_linear` initial value of the linearized system's control input 
+    - `u0_linear` initial value of the linearized system's control input. If left out, the input that holds the linear model at `x0` is used
+    - `plant` the system to control. If left out, the cart with a nonlinear spring is used
     - `bias` and `span` used for generating the reference signal
     - `P` prediction horizon
     - `M` control horizon
@@ -44,3 +45,4 @@ A considerably smaller step size (compared to control sample time) should be con
 - [compare_alphas](../scripts/dmc/compare_alphas.m) compares different values of alpha. 
 - [pulse](../scripts/dmc/pulse.m) pulse reference signal
 - [sinusoid](../scripts/dmc/sinusoid.m) sinusoid reference signal
+- [custom_system](../scripts/dmc/custom_system.m) controls a different system (three tanks in series)

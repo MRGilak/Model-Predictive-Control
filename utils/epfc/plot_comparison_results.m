@@ -28,19 +28,19 @@ function plot_comparison_results(results_list, labels, Ref, u_min, u_max, dist_t
     if dist_amp ~= 0, xline(dist_time, 'k--', 'Label', 'Dist Start', 'LabelVerticalAlignment', 'bottom', 'LineWidth', 1); end
     ylabel('y'); title('System Output Comparison');
     legend([labels(:); "Reference"]); grid on;
-    xlim([0, tf-0.2]); ylim([-3, 4]);
+    xlim([0, tf-0.2]);
 
     subplot(2,1,2); hold on;
     for i = 1:num_experiments
-        stairs(results_list{i}.time, results_list{i}.U, 'Color', colors(i,:), 'LineWidth', 1.5);
+        stairs(results_list{i}.time, results_list{i}.U, 'Color', colors(i,:), 'LineWidth', 1.5, 'DisplayName', labels{i});
     end
-    if dist_amp ~= 0, xline(dist_time, 'k--', 'Label', 'Dist Start', 'LabelVerticalAlignment', 'bottom', 'LineWidth', 1); end
-    if isfinite(u_max), yline(u_max, 'k--'); end
-    if isfinite(u_min), yline(u_min, 'k--'); end
+    if dist_amp ~= 0, xline(dist_time, 'k--', 'Label', 'Dist Start', 'LabelVerticalAlignment', 'bottom', 'LineWidth', 1, 'HandleVisibility', 'off'); end
+    if isfinite(u_max), yline(u_max, 'k--', 'DisplayName', 'u_{max}'); end
+    if isfinite(u_min), yline(u_min, 'k--', 'DisplayName', 'u_{min}'); end
     ylabel('u'); xlabel('Time [s]');
     title('Actual Control Input Comparison');
-    legend([labels(:); "u_{max}"; "u_{min}"]); grid on;
-    xlim([0, tf-0.2]); ylim([-7, 7]);
+    legend('show'); grid on;
+    xlim([0, tf-0.2]);
 
     if ~isempty(save_prefix)
         saveas(fig1, fullfile(full_dir, 'comparison_output_input.fig'));
@@ -71,23 +71,17 @@ function plot_comparison_results(results_list, labels, Ref, u_min, u_max, dist_t
 
     %% Plot 3: States
     fig3 = figure;
-    subplot(2,1,1); hold on;
-    for i = 1:num_experiments
-        plot(results_list{i}.time, results_list{i}.X(:,1), 'Color', colors(i,:), 'LineWidth', 1.5);
+    nx = size(results_list{1}.X, 2);
+    for s = 1:nx
+        subplot(nx,1,s); hold on;
+        for i = 1:num_experiments
+            plot(results_list{i}.time, results_list{i}.X(:,s), 'Color', colors(i,:), 'LineWidth', 1.5);
+        end
+        if dist_amp ~= 0, xline(dist_time, 'k--', 'Label', 'Dist Start', 'LabelVerticalAlignment', 'bottom', 'LineWidth', 1); end
+        ylabel(sprintf('x_%d', s)); xlabel('Time [s]');
+        title(sprintf('State x_%d Comparison', s));
+        legend(labels); grid on; xlim([0, tf-0.2]);
     end
-    plot(results_list{1}.time, Ref, 'k', 'LineWidth', 1);
-    if dist_amp ~= 0, xline(dist_time, 'k--', 'Label', 'Dist Start', 'LabelVerticalAlignment', 'bottom', 'LineWidth', 1); end
-    ylabel('x_1'); title('State x_1 Comparison');
-    legend([labels(:); "Reference"]); grid on;
-    xlim([0, tf-0.2]);
-
-    subplot(2,1,2); hold on;
-    for i = 1:num_experiments
-        plot(results_list{i}.time, results_list{i}.X(:,2), 'Color', colors(i,:), 'LineWidth', 1.5);
-    end
-    if dist_amp ~= 0, xline(dist_time, 'k--', 'Label', 'Dist Start', 'LabelVerticalAlignment', 'bottom', 'LineWidth', 1); end
-    ylabel('x_2'); xlabel('Time [s]');
-    title('State x_2 Comparison'); grid on; xlim([0, tf-0.2]);
 
     if ~isempty(save_prefix)
         saveas(fig3, fullfile(full_dir, 'comparison_states.fig'));

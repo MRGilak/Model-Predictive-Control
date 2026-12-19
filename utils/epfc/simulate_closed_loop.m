@@ -1,26 +1,32 @@
 function results = simulate_closed_loop(linearization_method, Ts, tf, N_model, mu, m, q, r, psi, ...
                                         noise_power, dist_amp, dist_time, dist_duration, ...
                                         u_min, u_max, x0, u0, Ref, beta, Ni, TOL, is_programmed_ref, ...
-                                        update_actual_fn, update_model_fn)
-    if nargin < 22
+                                        update_actual_fn, update_model_fn, plant)
+    % plant (see systems.make_plant) defaults to the cart with a nonlinear spring.
+    % update_actual_fn and update_model_fn, if given, override its dynamics.
+    if nargin < 22 || isempty(is_programmed_ref)
         is_programmed_ref = false;
     end
-    if nargin < 23 || isempty(update_actual_fn)
-        update_actual_fn = @systems.actual.epfc.update_nonlinear_state;
+    if nargin < 25 || isempty(plant)
+        plant = systems.cart_spring_epfc();
     end
-    if nargin < 24 || isempty(update_model_fn)
-        update_model_fn = @systems.model.epfc.update_nonlinear_state;
+    if nargin >= 23 && ~isempty(update_actual_fn)
+        plant.f_actual = update_actual_fn;
+    end
+    if nargin >= 24 && ~isempty(update_model_fn)
+        plant.f_model = update_model_fn;
+        plant.jacobian = [];  % belonged to the replaced model
     end
 
     N = tf / Ts;
-    C = [1, 0];
+    x0 = x0(:);
 
-    Y = zeros(N, 1); Y(1) = C * x0;
+    Y = zeros(N, 1); Y(1) = plant.h(x0);
     U = zeros(N, 1);
     V = zeros(N, 1);
     DU = zeros(N, 1);
     D = zeros(N, 1);
-    X = zeros(N, 2);
+    X = zeros(N, numel(x0));
     X(1, :) = x0';
 
     controller_cfg = struct(...
@@ -40,9 +46,7 @@ function results = simulate_closed_loop(linearization_method, Ts, tf, N_model, m
         'is_programmed_ref', is_programmed_ref, ...
         'x0', x0, ...
         'u0', u0, ...
-        'linearize_fn', @systems.model.epfc.linearize_dynamics, ...
-        'step_response_fn', @systems.model.epfc.get_step_response_nonlinear, ...
-        'model_step_fn', update_model_fn);
+        'plant', plant);
 
     controller = controllers.epfc.EPFCController(controller_cfg);
 
@@ -63,9 +67,9 @@ function results = simulate_closed_loop(linearization_method, Ts, tf, N_model, m
             dist = 0;
         end
 
-        x_model = update_model_fn(x_model, u, Ts);
-        x_actual = update_actual_fn(x_actual, u, Ts, dist);
-        y = x_actual(1) + wgn(1, 1, noise_power);
+        x_model = plant.f_model(x_model, u, Ts);
+        x_actual = plant.f_actual(x_actual, u, Ts, dist);
+        y = plant.h(x_actual) + wgn(1, 1, noise_power);
 
         Y(k) = y;
         U(k) = u;

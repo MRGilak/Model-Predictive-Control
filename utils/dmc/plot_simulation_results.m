@@ -17,7 +17,6 @@ function plot_simulation_results(varargin)
         xlabel('Time (s)'); ylabel('Output');
         legend('Linear', 'Nonlinear', 'Ref', 'Filtered Ref'); grid on;
         xlim([0, params.N * params.Ts]);
-        ylim([-2.1, 0.36]);
 
         figure;
         subplot(2, 1, 1);
@@ -43,27 +42,19 @@ function plot_simulation_results(varargin)
         xlim([0, params.N * params.Ts]);
 
         figure;
-        subplot(2, 1, 1);
-        plot(results_lin.time, results_lin.X(:, 1), 'b-', ...
-             results_nonlin.time, results_nonlin.X(:, 1), 'r-', 'LineWidth', 1.5);
-        if disturbanceShow
-            xline(params.disturbance_start_time, 'k--', 'Dist Start', 'LabelVerticalAlignment', 'bottom');
+        nx = size(results_lin.X, 2);
+        for i = 1:nx
+            subplot(nx, 1, i);
+            plot(results_lin.time, results_lin.X(:, i), 'b-', ...
+                 results_nonlin.time, results_nonlin.X(:, i), 'r-', 'LineWidth', 1.5);
+            if disturbanceShow
+                xline(params.disturbance_start_time, 'k--', 'Dist Start', 'LabelVerticalAlignment', 'bottom');
+            end
+            title(sprintf('State %d (Linear & Nonlinear)', i));
+            xlabel('Time (s)'); ylabel(sprintf('State %d', i));
+            legend('Linear', 'Nonlinear'); grid on;
+            xlim([0, params.N * params.Ts]);
         end
-        title('State 1 (Linear & Nonlinear)');
-        xlabel('Time (s)'); ylabel('State 1');
-        legend('Linear', 'Nonlinear'); grid on;
-        xlim([0, params.N * params.Ts]);
-
-        subplot(2, 1, 2);
-        plot(results_lin.time, results_lin.X(:, 2), 'b-', ...
-             results_nonlin.time, results_nonlin.X(:, 2), 'r-', 'LineWidth', 1.5);
-        if disturbanceShow
-            xline(params.disturbance_start_time, 'k--', 'Dist Start', 'LabelVerticalAlignment', 'bottom');
-        end
-        title('State 2 (Linear & Nonlinear)');
-        xlabel('Time (s)'); ylabel('State 2');
-        legend('Linear', 'Nonlinear'); grid on;
-        xlim([0, params.N * params.Ts]);
         return;
     end
 
@@ -109,17 +100,17 @@ function plot_simulation_results(varargin)
     end
     ylabel('y'); title('System Output and Reference');
     legend('y', 'Reference'); grid on;
-    xlim([0, tf-0.2]); ylim([-3, 4]);
+    xlim([0, tf-0.2]);
 
     subplot(2,1,2);
-    stairs(time, U, 'm', 'LineWidth', 1.5); hold on;
-    if dist_amp ~= 0, xline(dist_time, 'k--', 'Label', 'Dist Start', 'LabelVerticalAlignment', 'bottom', 'LineWidth', 1); end
-    if isfinite(u_max), yline(u_max, 'k--'); end
-    if isfinite(u_min), yline(u_min, 'k--'); end
+    stairs(time, U, 'm', 'LineWidth', 1.5, 'DisplayName', 'u'); hold on;
+    if dist_amp ~= 0, xline(dist_time, 'k--', 'Label', 'Dist Start', 'LabelVerticalAlignment', 'bottom', 'LineWidth', 1, 'HandleVisibility', 'off'); end
+    if isfinite(u_max), yline(u_max, 'k--', 'DisplayName', 'u_{max}'); end
+    if isfinite(u_min), yline(u_min, 'k--', 'DisplayName', 'u_{min}'); end
     ylabel('u'); xlabel('Time [s]');
     title('Actual Control Input');
-    legend('u', 'u_{max}', 'u_{min}'); grid on;
-    xlim([0, tf-0.2]); ylim([-7, 7]);
+    legend('show'); grid on;
+    xlim([0, tf-0.2]);
 
     if ~isempty(save_prefix)
         saveas(fig1, fullfile(full_dir, 'output_input.fig'));
@@ -130,7 +121,7 @@ function plot_simulation_results(varargin)
     stairs(time, V, 'b', 'LineWidth', 1.5); hold on;
     if dist_amp ~= 0, xline(dist_time, 'k--', 'Label', 'Dist Start', 'LabelVerticalAlignment', 'bottom', 'LineWidth', 1); end
     ylabel('v'); title('Virtual Control Input'); grid on;
-    xlim([0, tf-0.2]); ylim([-9, 9]);
+    xlim([0, tf-0.2]);
 
     subplot(2,1,2);
     stairs(time, DU, 'm', 'LineWidth', 1.5); hold on;
@@ -144,20 +135,15 @@ function plot_simulation_results(varargin)
     end
 
     fig3 = figure;
-    subplot(2,1,1);
-    plot(time, X(:,1), 'b', 'LineWidth', 1.5); hold on;
-    plot(time, Ref, 'k', 'LineWidth', 1);
-    if dist_amp ~= 0, xline(dist_time, 'k--', 'Label', 'Dist Start', 'LabelVerticalAlignment', 'bottom', 'LineWidth', 1); end
-    ylabel('x_1'); title('State x_1 and Reference');
-    legend('x_1', 'Reference'); grid on;
-    xlim([0, tf-0.2]);
-
-    subplot(2,1,2);
-    plot(time, X(:,2), 'm', 'LineWidth', 1.5); hold on;
-    if dist_amp ~= 0, xline(dist_time, 'k--', 'Label', 'Dist Start', 'LabelVerticalAlignment', 'bottom', 'LineWidth', 1); end
-    ylabel('x_2'); xlabel('Time [s]');
-    title('State x_2'); grid on;
-    xlim([0, tf-0.2]);
+    nx = size(X, 2);
+    for i = 1:nx
+        subplot(nx,1,i);
+        plot(time, X(:,i), 'b', 'LineWidth', 1.5); hold on;
+        if dist_amp ~= 0, xline(dist_time, 'k--', 'Label', 'Dist Start', 'LabelVerticalAlignment', 'bottom', 'LineWidth', 1); end
+        ylabel(sprintf('x_%d', i)); xlabel('Time [s]');
+        title(sprintf('State x_%d', i)); grid on;
+        xlim([0, tf-0.2]);
+    end
 
     if ~isempty(save_prefix)
         saveas(fig3, fullfile(full_dir, 'states.fig'));

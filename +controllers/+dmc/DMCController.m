@@ -10,7 +10,7 @@ classdef DMCController < handle
         is_open_loop
         mode
         Ts
-        model_step_fn
+        plant
 
         F
         G
@@ -45,10 +45,10 @@ classdef DMCController < handle
                 obj.Ts = [];
             end
 
-            if isfield(config, 'model_step_fn')
-                obj.model_step_fn = config.model_step_fn;
+            if isfield(config, 'plant')
+                obj.plant = config.plant;
             else
-                obj.model_step_fn = @systems.model.dmc.update_nonlinear_state;
+                obj.plant = systems.cart_spring_dmc();
             end
 
             n = numel(obj.sr) - obj.p;
@@ -85,7 +85,7 @@ classdef DMCController < handle
             D = ones(obj.p, 1) * d;
 
             if strcmp(obj.mode, 'linear')
-                Ypast = obj.F * obj.upast + y_measured;
+                Ypast = obj.F * obj.upast + obj.y_prev;
             else
                 if isempty(obj.Ts)
                     error('Ts must be provided for nonlinear DMC mode.');
@@ -98,8 +98,8 @@ classdef DMCController < handle
                 x_tmp = x_model;
                 u_current = obj.u_prev;
                 for k = 1:obj.p
-                    x_tmp = obj.model_step_fn(x_tmp, u_current, obj.Ts);
-                    Ypast(k) = x_tmp(1);
+                    x_tmp = obj.plant.f_model(x_tmp, u_current, obj.Ts);
+                    Ypast(k) = obj.plant.h(x_tmp);
                 end
             end
 

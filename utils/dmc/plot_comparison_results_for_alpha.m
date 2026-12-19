@@ -25,7 +25,6 @@ function plot_comparison_results_for_alpha(results_lin, results_nonlin, params, 
            'Location', 'best');
     grid on;
     xlim([0, params.N * params.Ts]);
-    ylim([-2.1, 0.2]);
 
     % Input
     subplot(2,1,2); hold on;
@@ -63,7 +62,6 @@ function plot_comparison_results_for_alpha(results_lin, results_nonlin, params, 
            'Location', 'best');
     grid on;
     xlim([0, params.N * params.Ts]);
-    ylim([-2.1, 0.2]);
 
     % Input
     subplot(2,1,2); hold on;

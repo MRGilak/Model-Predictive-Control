@@ -15,9 +15,7 @@ classdef EPFCController < handle
         TOL
         is_programmed_ref
 
-        linearize_fn
-        step_response_fn
-        model_step_fn
+        plant
 
         v_prev
         y_pred
@@ -46,41 +44,27 @@ classdef EPFCController < handle
                 obj.is_programmed_ref = false;
             end
 
-            if isfield(config, 'linearize_fn')
-                obj.linearize_fn = config.linearize_fn;
+            if isfield(config, 'plant')
+                obj.plant = config.plant;
             else
-                obj.linearize_fn = @systems.model.epfc.linearize_dynamics;
+                obj.plant = systems.cart_spring_epfc();
             end
 
-            if isfield(config, 'step_response_fn')
-                obj.step_response_fn = config.step_response_fn;
-            else
-                obj.step_response_fn = @systems.model.epfc.get_step_response_nonlinear;
-            end
-
-            if isfield(config, 'model_step_fn')
-                obj.model_step_fn = config.model_step_fn;
-            else
-                obj.model_step_fn = @systems.model.epfc.update_nonlinear_state;
-            end
-
-            obj.v_prev = config.u0 + config.x0(1); % v = u + x1
+            obj.v_prev = obj.plant.u_to_v(config.x0, config.u0);
             obj.u_prev = config.u0;
-            obj.y_pred = config.x0(1);
+            obj.y_pred = obj.plant.h(config.x0);
         end
 
         function [u_next, info] = step(obj, x_model, y_current, ref_now, ref_future)
-            x1_prev = x_model(1);
-            obj.u_prev = -x1_prev + obj.v_prev;
+            obj.u_prev = obj.plant.v_to_u(x_model, obj.v_prev);
 
             if strcmp(obj.linearization_method, 'jacobian')
-                C = [1, 0];
-                [A, B] = obj.linearize_fn(x_model, obj.Ts);
+                [A, B, C] = systems.linearize(obj.plant, x_model, obj.u_prev, obj.Ts);
                 sys_d = ss(A, B, C, 0, obj.Ts);
                 sr_all = step(sys_d, (0:obj.N_model) * obj.Ts);
                 step_response = sr_all(2:end); % drop t = 0, so index i is i steps ahead
             elseif strcmp(obj.linearization_method, 'perturbation')
-                step_response = obj.step_response_fn(x_model, obj.u_prev, obj.Ts, obj.N_model);
+                step_response = systems.model.epfc.get_step_response_nonlinear(obj.plant, x_model, obj.u_prev, obj.Ts, obj.N_model);
             else
                 error('Unknown linearization method');
             end
@@ -91,9 +75,9 @@ classdef EPFCController < handle
             Ypast = zeros(max(obj.mu), 1);
             x_tmp = x_model;
             for t = 1:max(obj.mu)
-                u_sim = -x_tmp(1) + obj.v_prev;
-                x_tmp = obj.model_step_fn(x_tmp, u_sim, obj.Ts);
-                Ypast(t) = x_tmp(1);
+                u_sim = obj.plant.v_to_u(x_tmp, obj.v_prev);
+                x_tmp = obj.plant.f_model(x_tmp, u_sim, obj.Ts);
+                Ypast(t) = obj.plant.h(x_tmp);
             end
 
             if obj.is_programmed_ref
@@ -115,6 +99,10 @@ classdef EPFCController < handle
             d_ext = y_current - obj.y_pred;
             D_ext = d_ext * ones(numel(Ym), 1);
 
+            % Input limits expressed in v. An infinite limit adds no constraint.
+            v_min = obj.plant.u_to_v(x_model, obj.u_min);
+            v_max = obj.plant.u_to_v(x_model, obj.u_max);
+
             D_nl = zeros(numel(Ym), 1);
             dv = zeros(numel(obj.m), 1);
 
@@ -128,32 +116,29 @@ classdef EPFCController < handle
                 f = -G' * Qmat * e;
 
                 T = tril(ones(numel(obj.m), numel(obj.m)));
-                use_constraints = isfinite(obj.u_min) && isfinite(obj.u_max);
 
                 options = optimoptions('quadprog', 'Display', 'off');
 
-                if use_constraints
-                    Aineq = [T; -T];
-                    bineq = [(obj.u_max + x1_prev - obj.v_prev) * ones(numel(obj.m), 1); ...
-                             -(obj.u_min + x1_prev - obj.v_prev) * ones(numel(obj.m), 1)];
-                    dv = quadprog(H, f, Aineq, bineq, [], [], [], [], [], options);
-                else
-                    dv = quadprog(H, f, [], [], [], [], [], [], [], options);
+                Aineq = [];
+                bineq = [];
+                if isfinite(v_max)
+                    Aineq = [Aineq; T];
+                    bineq = [bineq; (v_max - obj.v_prev) * ones(numel(obj.m), 1)];
                 end
+                if isfinite(v_min)
+                    Aineq = [Aineq; -T];
+                    bineq = [bineq; -(v_min - obj.v_prev) * ones(numel(obj.m), 1)];
+                end
+                dv = quadprog(H, f, Aineq, bineq, [], [], [], [], [], options);
 
                 x_nl_tmp = x_model;
                 Y_nl = zeros(numel(obj.mu), 1);
                 for i = 1:max(obj.mu)
-                    if any(obj.m == (i - 1))
-                        delta_idx = find(obj.m == (i - 1));
-                        delta_u = dv(delta_idx);
-                    else
-                        delta_u = 0;
-                    end
-                    u_sim = -x_nl_tmp(1) + obj.v_prev + delta_u;
-                    x_nl_tmp = obj.model_step_fn(x_nl_tmp, u_sim, obj.Ts);
+                    v_sim = obj.v_prev + sum(dv(obj.m <= i - 1));
+                    u_sim = obj.plant.v_to_u(x_nl_tmp, v_sim);
+                    x_nl_tmp = obj.plant.f_model(x_nl_tmp, u_sim, obj.Ts);
                     if any(obj.mu == i)
-                        Y_nl(obj.mu == i) = x_nl_tmp(1);
+                        Y_nl(obj.mu == i) = obj.plant.h(x_nl_tmp);
                     end
                 end
 
@@ -170,10 +155,10 @@ classdef EPFCController < handle
             end
 
             v = obj.v_prev + dv(1);
-            u_next = -x_model(1) + v;
+            u_next = obj.plant.v_to_u(x_model, v);
 
-            x_pred = obj.model_step_fn(x_model, u_next, obj.Ts);
-            obj.y_pred = x_pred(1);
+            x_pred = obj.plant.f_model(x_model, u_next, obj.Ts);
+            obj.y_pred = obj.plant.h(x_pred);
             obj.v_prev = v;
             obj.u_prev = u_next;
 
