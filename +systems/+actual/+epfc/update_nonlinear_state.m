@@ -6,8 +6,8 @@ function x_next = update_nonlinear_state(x, u, Ts, disturbance)
     dt = Ts / substeps;
     x1 = x(1); x2 = x(2);
 
-    true_c1 = -0.33;
-    true_c2 = -1.1;
+    true_c1 = -0.4;   % model uses -0.33
+    true_c2 = -1.5;   % model uses -1.1
 
     for j = 1:substeps
         dx1 = x2;

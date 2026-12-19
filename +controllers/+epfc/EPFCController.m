@@ -64,7 +64,7 @@ classdef EPFCController < handle
                 obj.model_step_fn = @systems.model.epfc.update_nonlinear_state;
             end
 
-            obj.v_prev = 0;
+            obj.v_prev = config.u0 + config.x0(1); % v = u + x1
             obj.u_prev = config.u0;
             obj.y_pred = config.x0(1);
         end
@@ -78,7 +78,7 @@ classdef EPFCController < handle
                 [A, B] = obj.linearize_fn(x_model, obj.Ts);
                 sys_d = ss(A, B, C, 0, obj.Ts);
                 sr_all = step(sys_d, (0:obj.N_model) * obj.Ts);
-                step_response = sr_all(1:end);
+                step_response = sr_all(2:end); % drop t = 0, so index i is i steps ahead
             elseif strcmp(obj.linearization_method, 'perturbation')
                 step_response = obj.step_response_fn(x_model, obj.u_prev, obj.Ts, obj.N_model);
             else

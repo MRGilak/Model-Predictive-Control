@@ -6,7 +6,7 @@ function results = simulate_closed_loop(linearization_method, Ts, tf, N_model, m
         is_programmed_ref = false;
     end
     if nargin < 23 || isempty(update_actual_fn)
-        update_actual_fn = @systems.model.epfc.update_nonlinear_state;
+        update_actual_fn = @systems.actual.epfc.update_nonlinear_state;
     end
     if nargin < 24 || isempty(update_model_fn)
         update_model_fn = @systems.model.epfc.update_nonlinear_state;

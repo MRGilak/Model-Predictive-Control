@@ -15,19 +15,21 @@ function initDemo()
     stack = dbstack('-completenames');
     controller_type = '';
     
-    if numel(stack) > 1
-        caller_file = stack(2).file;
-        if contains(caller_file, [filesep 'dmc' filesep])
+    for i = 2:numel(stack)
+        if contains(stack(i).file, [filesep 'scripts' filesep 'dmc' filesep])
             controller_type = 'dmc';
-        elseif contains(caller_file, [filesep 'epfc' filesep])
+            break;
+        elseif contains(stack(i).file, [filesep 'scripts' filesep 'epfc' filesep])
             controller_type = 'epfc';
+            break;
         end
     end
     
     % Run bootstrap to handle additional setup
     run(fullfile(src_root, 'bootstrap.m'));
     
-    % Add the appropriate demos folder
+    % Put the appropriate demos folder first, since both folders contain
+    % functions with the same names
     if ~isempty(controller_type)
         demos_path = fullfile(src_root, 'utils', controller_type);
         if exist(demos_path, 'dir')

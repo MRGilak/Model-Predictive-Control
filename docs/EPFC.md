@@ -69,7 +69,7 @@ A considerably smaller step size (compared to control sample time) should be con
 - [compare_q_values](../scripts/epfc/compare_q_values.m) compares different values of q. 
 - [compare_r_values](../scripts/epfc/compare_r_values.m) compares different values of r.
 - [compare_psi_values](../scripts/epfc/compare_psi_values.m) compares different values of psi.
-- [compare_nominal_vs_uncertainty](../scripts/epfc/compare_nominal_vs_uncertainty.m) compares the controller performance in presence and absence of uncertainty in the model. (for some reason, this script does not work now, I'll fix this in future releases)
+- [compare_nominal_vs_uncertainty](../scripts/epfc/compare_nominal_vs_uncertainty.m) compares the controller performance in presence and absence of uncertainty in the model.
 - [compare_programmed](../scripts/epfc/compare_programmed.m) compares programmed vs unprogrammed reference signal.
 - [noise_and_disturbance](../scripts/epfc/noise_and_disturbance.m) is just [main](../scripts/epfc/main.m) with more noise and disturbance to see their effects.
 - [initial_condition](../scripts/epfc/initial_condition.m) is just [main](../scripts/epfc/main.m) with different initial conditions to see their effects.
