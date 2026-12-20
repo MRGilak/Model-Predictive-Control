@@ -20,15 +20,15 @@ $$
     v = u + x_1
 $$
 
-This change of variables allows the new system to have a one-to-one relationship between `v` and `y`. It is defined by `u_to_v` and `v_to_u` in [cart_spring_epfc](../+systems/cart_spring_epfc.m). If a system does not need a change of variables, leave these two fields out and `v = u` is used. Otherwise, it must have the form `v = u + g(x)`.
+This change of variables allows the new system to have a one-to-one relationship between `v` and `y`. It is defined by `u_to_v` and `v_to_u` in [cart_spring_epfc](../+systems/cart_spring_epfc.m). If a system does not need a change of variables, leave these two fields out and `v = u` is used. Otherwise, `v` must be strictly increasing or decreasing in `u` for any state.
 
 A very simple explanation of EPFC is included in [this file](EPFC.pdf).
 
 ### EPFC functions
 The functions and scripts are as follows:
-- [run_simulation](../utils/epfc/simulate_closed_loop.m) runs the simulation given the linearization method, which can be set to either `perturbation` or `jacobian`. `jacobian` uses the provided Jacobian of the system (computed numerically unless the system provides it). The perturbation method uses the predictive model and applies two inputs. One where the input is kept unchanged as it is at this sample time, and one with a small change in the control input value. By dividing the change of the output in the two cases by the change of the input, a linearized model is achieved.
-- [linearize_dynamics](../+systems/+model/+epfc/linearize_dynamics.m) provides the cart's jacobian for the `jacobian` linearization method.
-- [get_step_response_nonlinear](../+systems/+model/+epfc/get_step_response_nonlinear.m) provides the outputs for a given constant input. It is used in `perturbation` linearization technique.
+- [run_simulation](../utils/epfc/simulate_closed_loop.m) runs the simulation given the linearization method, which can be set to either `perturbation` or `jacobian`. `jacobian` uses the provided Jacobian of the system (computed numerically unless the system provides it). The perturbation method uses the predictive model and applies two inputs. One where the input is kept unchanged as it is at this sample time, and one with a small change in the control input value. By dividing the change of the output in the two cases by the change of the input, a linearized model is achieved. Both methods linearize with respect to `v`, since that is the input the controller optimizes.
+- [linearize_dynamics](../+systems/+model/+epfc/linearize_dynamics.m) provides the cart's jacobian with respect to `u` (the change to `v` is made automatically) for the `jacobian` linearization method.
+- [get_step_response_nonlinear](../+systems/+model/+epfc/get_step_response_nonlinear.m) provides the response of the output to a step in `v`. It is used in `perturbation` linearization technique.
 - [update_nonlinear_state](../+systems/+model/+epfc/update_nonlinear_state.m) moves the nonlinear system's dynamics forward one step. To use your own system, see [make_plant](../+systems/make_plant.m) and [custom_system](../scripts/epfc/custom_system.m).
 
 A considerably smaller step size (compared to control sample time) should be considered when simulating the nonlinear system itself. The `substeps` parameter can be tuned for that (keep it at least at 10 for a realistic simulation).

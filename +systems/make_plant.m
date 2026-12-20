@@ -14,9 +14,9 @@ function plant = make_plant(def)
 %     linear_model(Ts)       -> discrete ss object used by DMC
 %                            (default: f_model linearized at x_op, u_op)
 %     u_to_v(x, u), v_to_u(x, v)
-%                            change of input variable used by EPFC, of the form
-%                            v = u + g(x). Give both or neither
-%                            (default: v = u)
+%                            change of input variable used by EPFC. For any x, v
+%                            must be strictly increasing or decreasing in u.
+%                            Give both or neither (default: v = u)
     known = {'f_model', 'x_op', 'u_op', 'f_actual', 'h', 'jacobian', ...
              'linear_model', 'u_to_v', 'v_to_u'};
     unknown = setdiff(fieldnames(def), known);
@@ -57,11 +57,10 @@ function plant = make_plant(def)
         error('make_plant:outputSize', 'h must return a scalar (single-output systems only).');
     end
 
-    % EPFC applies the response to a change in u directly to changes in v
-    v = plant.u_to_v(plant.x_op, plant.u_op);
-    if abs(plant.u_to_v(plant.x_op, plant.u_op + 1) - v - 1) > 1e-8 || ...
-            abs(plant.v_to_u(plant.x_op, v) - plant.u_op) > 1e-8
-        error('make_plant:inputMapping', ...
-            'The input mapping must have the form v = u + g(x), and v_to_u must invert u_to_v.');
+    for u = plant.u_op + [0, 1]
+        u_back = plant.v_to_u(plant.x_op, plant.u_to_v(plant.x_op, u));
+        if ~(abs(u_back - u) <= 1e-6 * max(1, abs(u)))
+            error('make_plant:inputMapping', 'v_to_u must be the inverse of u_to_v.');
+        end
     end
 end

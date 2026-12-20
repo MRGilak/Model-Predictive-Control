@@ -59,12 +59,12 @@ classdef EPFCController < handle
             obj.u_prev = obj.plant.v_to_u(x_model, obj.v_prev);
 
             if strcmp(obj.linearization_method, 'jacobian')
-                [A, B, C] = systems.linearize(obj.plant, x_model, obj.u_prev, obj.Ts);
+                [A, B, C] = systems.linearize_in_v(obj.plant, x_model, obj.v_prev, obj.Ts);
                 sys_d = ss(A, B, C, 0, obj.Ts);
                 sr_all = step(sys_d, (0:obj.N_model) * obj.Ts);
                 step_response = sr_all(2:end); % drop t = 0, so index i is i steps ahead
             elseif strcmp(obj.linearization_method, 'perturbation')
-                step_response = systems.model.epfc.get_step_response_nonlinear(obj.plant, x_model, obj.u_prev, obj.Ts, obj.N_model);
+                step_response = systems.model.epfc.get_step_response_nonlinear(obj.plant, x_model, obj.v_prev, obj.Ts, obj.N_model);
             else
                 error('Unknown linearization method');
             end
@@ -100,8 +100,11 @@ classdef EPFCController < handle
             D_ext = d_ext * ones(numel(Ym), 1);
 
             % Input limits expressed in v. An infinite limit adds no constraint.
-            v_min = obj.plant.u_to_v(x_model, obj.u_min);
-            v_max = obj.plant.u_to_v(x_model, obj.u_max);
+            % Sorted because v may decrease with u.
+            v_limits = sort([obj.plant.u_to_v(x_model, obj.u_min), ...
+                             obj.plant.u_to_v(x_model, obj.u_max)]);
+            v_min = v_limits(1);
+            v_max = v_limits(2);
 
             D_nl = zeros(numel(Ym), 1);
             dv = zeros(numel(obj.m), 1);
